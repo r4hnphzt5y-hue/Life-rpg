@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Life RPG: GTA Edition</title>
+  
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Life RPG">
+  
+  <style>
+    :root {
+      --bg: #05070d;
+      --card-bg: #0d131f;
+      --card-inner: #141d30;
+      --border: #1e293b;
+      --accent: #22c55e; /* GTA Money Green */
+      --accent-glow: rgba(34, 197, 94, 0.25);
+      --cyan: #06b6d4;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: env(safe-area-inset-top, 24px) 14px env(safe-area-inset-bottom, 30px);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* GTA HUD HEADER */
+    .hud-header {
+      background: linear-gradient(135deg, #091322, #0d1b2a);
+      border: 2px solid #1e3a5f;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hud-header::after {
+      content: "LIFE PROTOCOL";
+      position: absolute;
+      top: 6px;
+      right: 12px;
+      font-size: 0.6rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.08);
+    }
+
+    .hud-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .hud-title-box { display: flex; flex-direction: column; }
+    .hud-rank {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--cyan);
+    }
+    .hud-level {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+    }
+
+    /* GTA Money Counter */
+    .money-display {
+      text-align: right;
+    }
+    .cash-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .cash-val {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 0 12px var(--accent-glow);
+      font-variant-numeric: tabular-nums;
+    }
+    .debt-badge {
+      font-size: 0.7rem;
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    /* Progress & Attributes */
+    .xp-bar-wrap {
+      background: #090d16;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 6px;
+      border: 1px solid #1e293b;
+    }
+    .xp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--accent));
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    .xp-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* NAV TABS */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: #090e18;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px 4px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--card-inner);
+      color: var(--accent);
+      border: 1px solid #22c55e44;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.15);
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* CARDS & INPUTS */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #1a253a;
+      padding-bottom: 8px;
+    }
+    .card-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--cyan);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    .stat-pill {
+      background: var(--card-inner);
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #1a2740;
+    }
+    .stat-pill .val { font-size: 1rem; font-weight: 800; color: #fff; }
+    .stat-pill .lbl { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+
+    .form-row { margin-bottom: 10px; }
+    .form-row label { display: block; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; font-weight: 700; }
+    .form-row input, .form-row select {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid #1a2944;
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .form-row input:focus, .form-row select:focus {
+      border-color: var(--cyan);
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: #050a0e;
+      border: none;
+      font-weight: 800;
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 6px;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-secondary {
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* QUESTS */
+    .quest-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.2s;
+    }
+    .quest-item.done {
+      opacity: 0.45;
+      background: #090f1a;
+    }
+    .quest-item.done .q-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .q-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 900;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .quest-item.done .q-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #05070d;
+    }
+
+    .q-content { flex: 1; }
+    .q-tag {
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      display: inline-block;
+      margin-bottom: 2px;
+    }
+    .tag-finanz { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .tag-health { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .tag-mind   { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .tag-work   { background: rgba(6, 182, 212, 0.2); color: #38bdf8; }
+    .tag-social { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+
+    .q-title { font-size: 0.88rem; font-weight: 600; }
+    .q-xp { font-size: 0.7rem; color: var(--gold); font-weight: 700; margin-top: 2px; }
+
+    /* ATTRIBUTE BARS */
+    .attr-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .attr-label { width: 75px; font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+    .attr-bar { flex: 1; height: 6px; background: #090d16; border-radius: 3px; overflow: hidden; border: 1px solid #1a253a; }
+    .attr-fill { height: 100%; border-radius: 3px; }
+    .attr-score { width: 30px; font-size: 0.72rem; font-weight: 800; text-align: right; }
+  </style>
+</head>
+<body>
+
+  <!-- GTA HUD STATUS -->
+  <div class="hud-header">
+    <div class="hud-top-row">
+      <div class="hud-title-box">
+        <div class="hud-rank" id="player-rank">STREET OPERATOR</div>
+        <div class="hud-level" id="player-level">LVL 1</div>
+      </div>
+      <div class="money-display">
+        <div class="cash-label">NETTOVERMÖGEN</div>
+        <div class="cash-val" id="hud-networth">$ 0</div>
+        <div class="debt-badge" id="hud-debt">SCHULDEN: $ 0</div>
+      </div>
+    </div>
+
+    <!-- XP Bar -->
+    <div class="xp-bar-wrap">
+      <div class="xp-bar-fill" id="hud-xp-fill"></div>
+    </div>
+    <div class="xp-stats">
+      <span id="hud-xp-text">0 / 500 XP</span>
+      <span id="hud-benchmark-text">Alters-Benchmark: LVL 6</span>
+    </div>
+  </div>
+
+  <!-- NAVIGATION -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-dashboard')">Status</button>
+    <button class="tab-btn" onclick="switchTab('tab-finance')">Finanzen</button>
+    <button class="tab-btn" onclick="switchTab('tab-quests')">Quests</button>
+    <button class="tab-btn" onclick="switchTab('tab-add')">+ Mission</button>
+  </div>
+
+  <!-- TAB 1: STATUS & ATTRIBUTE -->
+  <div id="tab-dashboard" class="section active">
+    <!-- Quick Finance Overview -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Vermögens-Cockpit</span>
+      </div>
+      <div class="grid-3">
+        <div class="stat-pill">
+          <div class="val" id="pill-liquid" style="color:var(--accent);">$ 0</div>
+          <div class="lbl">Liquidität</div>
+        </div>
+        <div class="stat-pill">
+          <div class="val" id="pill-assets" style="color:var(--cyan);">$ 0</div>
+          <div class="lbl">Assets / Sachwerte</div>
+        </div>
+        <div class="stat-pill">
+          <div class="val" id="pill-cashflow" style="color:var(--gold);">+ $ 0</div>
+          <div class="lbl">Mtl. Cashflow</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attribute Radar / Level -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Charakter-Attribute</span>
+      </div>
+      <div class="attr-row">
+        <span class="attr-label">Finanzen</span>
+        <div class="attr-bar"><div class="attr-fill" id="attr-fin" style="background:var(--accent); width:10%;"></div></div>
+        <span class="attr-score" id="score-fin">10</span>
+      </div>
+      <div class="attr-row">
+        <span class="attr-label">Vitalität</span>
+        <div class="attr-bar"><div class="attr-fill" id="attr-hea" style="background:var(--danger); width:15%;"></div></div>
+        <span class="attr-score" id="score-hea">15</span>
+      </div>
+      <div class="attr-row">
+        <span class="attr-label">Mindset</span>
+        <div class="attr-bar"><div class="attr-fill" id="attr-min" style="background:var(--gold); width:20%;"></div></div>
+        <span class="attr-score" id="score-min">20</span>
+      </div>
+      <div class="attr-row">
+        <span class="attr-label">Karriere</span>
+        <div class="attr-bar"><div class="attr-fill" id="attr-wor" style="background:var(--cyan); width:25%;"></div></div>
+        <span class="attr-score" id="score-wor">25</span>
+      </div>
+      <div class="attr-row">
+        <span class="attr-label">Social</span>
+        <div class="attr-bar"><div class="attr-fill" id="attr-soc" style="background:#c084fc; width:15%;"></div></div>
+        <span class="attr-score" id="score-soc">15</span>
+      </div>
+    </div>
+
+    <!-- Alters Benchmark Box -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Alters-Vergleichsdaten</span>
+      </div>
+      <div class="grid-2">
+        <div class="stat-pill">
+          <div class="val" id="bench-wealth">~ 8.500 €</div>
+          <div class="lbl">Ø Peers Vermögen</div>
+        </div>
+        <div class="stat-pill">
+          <div class="val" id="bench-income">~ 2.150 €</div>
+          <div class="lbl">Ø Peers Einkommen</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: FINANZEN & INVENTAR -->
+  <div id="tab-finance" class="section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Kontostand & Liquidität</span>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Girokonto (€)</label>
+          <input type="number" id="f-checking" value="2500" onchange="updateFinance()">
+        </div>
+        <div class="form-row">
+          <label>Tagesgeld / Notgroschen (€)</label>
+          <input type="number" id="f-savings" value="5000" onchange="updateFinance()">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Depot / Krypto / ETFs (€)</label>
+          <input type="number" id="f-stocks" value="4000" onchange="updateFinance()">
+        </div>
+        <div class="form-row">
+          <label>Bargeld (€)</label>
+          <input type="number" id="f-cash" value="300" onchange="updateFinance()">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Wertgegenstände & Sachwerte (Assets)</span>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Fahrzeug-Zeitwert (€)</label>
+          <input type="number" id="f-car" value="16000" onchange="updateFinance()">
+        </div>
+        <div class="form-row">
+          <label>Tech / Setup / Inventar (€)</label>
+          <input type="number" id="f-tech" value="3500" onchange="updateFinance()">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Sonstige Sachwerte (Uhren etc.) (€)</label>
+        <input type="number" id="f-other-assets" value="0" onchange="updateFinance()">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" style="color:var(--danger);">Verbindlichkeiten & Schulden</span>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Konsum- / Autokredit (€)</label>
+          <input type="number" id="f-debt-loan" value="0" onchange="updateFinance()">
+        </div>
+        <div class="form-row">
+          <label>Kreditkarten / Dispo / Sonstiges (€)</label>
+          <input type="number" id="f-debt-other" value="0" onchange="updateFinance()">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Monatlicher Cashflow</span>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Monatliches Netto (€)</label>
+          <input type="number" id="f-inc" value="2600" onchange="updateFinance()">
+        </div>
+        <div class="form-row">
+          <label>Fixkosten & Miete (€)</label>
+          <input type="number" id="f-exp" value="1400" onchange="updateFinance()">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Dein Alter</label>
+        <input type="number" id="f-age" value="24" onchange="updateFinance()">
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: QUESTS / MISSIONEN -->
+  <div id="tab-quests" class="section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:0.8rem; font-weight:800; color:var(--cyan); text-transform:uppercase;">Aktive Missionen</span>
+      <span style="font-size:0.75rem; color:var(--text-muted);" id="quest-count">0/0 Fertig</span>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.75rem; font-weight:800; color:var(--gold); text-transform:uppercase; margin-bottom:6px;">Wochen-Quests</div>
+      <div id="quests-week"></div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.75rem; font-weight:800; color:var(--gold); text-transform:uppercase; margin-bottom:6px;">Monats-Ziele</div>
+      <div id="quests-month"></div>
+    </div>
+
+    <div>
+      <div style="font-size:0.75rem; font-weight:800; color:var(--gold); text-transform:uppercase; margin-bottom:6px;">Epische Jahres-Missionen</div>
+      <div id="quests-year"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MISSION HINZUFÜGEN -->
+  <div id="tab-add" class="section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Neue Quest konfigurieren</span>
+      </div>
+      <div class="form-row">
+        <label>Titel der Mission</label>
+        <input type="text" id="new-q-title" placeholder="z.B. 1000€ Sondertilgung leisten">
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Intervall</label>
+          <select id="new-q-type">
+            <option value="week">Wochen-Quest</option>
+            <option value="month">Monats-Ziel</option>
+            <option value="year">Jahres-Mission</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Bereich / Attribut</label>
+          <select id="new-q-cat">
+            <option value="finanz">Finanzen (+FIN)</option>
+            <option value="health">Vitalität (+STR)</option>
+            <option value="mind">Mindset (+INT)</option>
+            <option value="work">Karriere (+JOB)</option>
+            <option value="social">Social (+CHA)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>XP Belohnung</label>
+        <input type="number" id="new-q-xp" value="150">
+      </div>
+      <button class="btn" onclick="addNewQuest()">Mission freischalten</button>
+    </div>
+  </div>
+
+  <script>
+    const defaultQuests = [
+      { id: 'w1', type: 'week', cat: 'health', tag: 'Vitalität', title: '3x Workout / Dip- & Band-Session absolvieren', xp: 150, done: false },
+      { id: 'w2', type: 'week', cat: 'finanz', tag: 'Finanzen', title: 'Alle Ausgaben erfassen & Budget prüfen', xp: 100, done: false },
+      { id: 'w3', type: 'week', cat: 'mind', tag: 'Mindset', title: '5x Sprach- / Vokabelpraxis oder Fachlektüre', xp: 120, done: false },
+      { id: 'w4', type: 'week', cat: 'work', tag: 'Karriere', title: 'Automatisierung / Skript oder Ticket-Priorität fertigstellen', xp: 140, done: false },
+      { id: 'w5', type: 'week', cat: 'social', tag: 'Social', title: 'Treffen mit Freunden planen / Kontakt pflegen', xp: 80, done: false },
+
+      { id: 'm1', type: 'month', cat: 'finanz', tag: 'Finanzen', title: 'Monatliche Spar- & Investitionsquote voll erreicht', xp: 350, done: false },
+      { id: 'm2', type: 'month', cat: 'health', tag: 'Vitalität', title: 'Ernährungstracking & gesunder Lifestyle 4 Wochen konstant', xp: 300, done: false },
+      { id: 'm3', type: 'month', cat: 'work', tag: 'Karriere', title: 'Ein neues IT-/Infrastruktur-Zertifikat oder Projekt abschließen', xp: 450, done: false },
+
+      { id: 'y1', type: 'year', cat: 'finanz', tag: 'Vermögen', title: 'Nettovermögen um 10.000 € steigern / Notgroschen maximieren', xp: 1500, done: false },
+      { id: 'y2', type: 'year', cat: 'finanz', tag: 'Schulden', title: 'Alle Konsumverbindlichkeiten auf 0 € tilgen', xp: 2000, done: false },
+      { id: 'y3', type: 'year', cat: 'mind', tag: 'Persönlich', title: 'Fließendes Sprachniveau (B1/B2) erreichen', xp: 1800, done: false }
+    ];
+
+    let db = JSON.parse(localStorage.getItem('gta_life_db')) || {
+      age: 24,
+      checking: 2500,
+      savings: 5000,
+      stocks: 4000,
+      cash: 300,
+      carVal: 16000,
+      techVal: 3500,
+      otherAssets: 0,
+      debtLoan: 0,
+      debtOther: 0,
+      income: 2600,
+      expense: 1400,
+      xp: 0,
+      quests: defaultQuests
+    };
+
+    function saveDB() {
+      localStorage.setItem('gta_life_db', JSON.stringify(db));
+      render();
+    }
+
+    function switchTab(id) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function toggleQuest(id) {
+      const q = db.quests.find(x => x.id === id);
+      if (q) {
+        q.done = !q.done;
+        db.xp += q.done ? q.xp : -q.xp;
+        if (db.xp < 0) db.xp = 0;
+        saveDB();
+      }
+    }
+
+    function addNewQuest() {
+      const title = document.getElementById('new-q-title').value.trim();
+      const type = document.getElementById('new-q-type').value;
+      const cat = document.getElementById('new-q-cat').value;
+      const xp = parseInt(document.getElementById('new-q-xp').value) || 100;
+
+      if (!title) return alert("Bitte einen Titel eingeben!");
+
+      const tagMap = { finanz: 'Finanzen', health: 'Vitalität', mind: 'Mindset', work: 'Karriere', social: 'Social' };
+      db.quests.push({
+        id: 'c_' + Date.now(),
+        type: type,
+        cat: cat,
+        tag: tagMap[cat],
+        title: title,
+        xp: xp,
+        done: false
+      });
+
+      document.getElementById('new-q-title').value = '';
+      saveDB();
+      switchTab('tab-quests');
+    }
+
+    function updateFinance() {
+      db.age = parseInt(document.getElementById('f-age').value) || 20;
+      db.checking = parseFloat(document.getElementById('f-checking').value) || 0;
+      db.savings = parseFloat(document.getElementById('f-savings').value) || 0;
+      db.stocks = parseFloat(document.getElementById('f-stocks').value) || 0;
+      db.cash = parseFloat(document.getElementById('f-cash').value) || 0;
+      db.carVal = parseFloat(document.getElementById('f-car').value) || 0;
+      db.techVal = parseFloat(document.getElementById('f-tech').value) || 0;
+      db.otherAssets = parseFloat(document.getElementById('f-other-assets').value) || 0;
+      db.debtLoan = parseFloat(document.getElementById('f-debt-loan').value) || 0;
+      db.debtOther = parseFloat(document.getElementById('f-debt-other').value) || 0;
+      db.income = parseFloat(document.getElementById('f-inc').value) || 0;
+      db.expense = parseFloat(document.getElementById('f-exp').value) || 0;
+      saveDB();
+    }
+
+    function getRank(level) {
+      if (level >= 20) return "GLOBAL TYCOON";
+      if (level >= 15) return "EXECUTIVE ARCHITECT";
+      if (level >= 10) return "SYNDICATE BOSS";
+      if (level >= 6)  return "TACTICAL STRATEGIST";
+      if (level >= 3)  return "OPERATOR";
+      return "STREET HUSTLER";
+    }
+
+    function renderQuestsByType(type, elId) {
+      const container = document.getElementById(elId);
+      const items = db.quests.filter(q => q.type === type);
+      container.innerHTML = items.map(q => `
+        <div class="quest-item ${q.done ? 'done' : ''}" onclick="toggleQuest('${q.id}')">
+          <div class="q-check">${q.done ? '✓' : ''}</div>
+          <div class="q-content">
+            <span class="q-tag tag-${q.cat}">${q.tag}</span>
+            <div class="q-title">${q.title}</div>
+            <div class="q-xp">+${q.xp} XP</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function render() {
+      // 1. Calculations
+      const liquid = db.checking + db.savings + db.stocks + db.cash;
+      const physicalAssets = db.carVal + db.techVal + db.otherAssets;
+      const totalDebt = db.debtLoan + db.debtOther;
+      const netWorth = (liquid + physicalAssets) - totalDebt;
+      const monthlyCashflow = db.income - db.expense;
+
+      // 2. Level System
+      const level = Math.floor(db.xp / 500) + 1;
+      const curXp = db.xp % 500;
+      const rank = getRank(level);
+
+      // 3. HUD Updates
+      document.getElementById('player-level').textContent = `LVL ${level}`;
+      document.getElementById('player-rank').textContent = rank;
+      document.getElementById('hud-networth').textContent = `${netWorth.toLocaleString('de-DE')} €`;
+      document.getElementById('hud-networth').style.color = netWorth >= 0 ? 'var(--accent)' : 'var(--danger)';
+      document.getElementById('hud-debt').textContent = `SCHULDEN: ${totalDebt.toLocaleString('de-DE')} €`;
+      document.getElementById('hud-xp-fill').style.width = `${(curXp / 500) * 100}%`;
+      document.getElementById('hud-xp-text').textContent = `${curXp} / 500 XP`;
+
+      // Expected Benchmark
+      const expectedLvl = Math.max(1, Math.floor(db.age / 4));
+      document.getElementById('hud-benchmark-text').textContent = `PEER BENCHMARK (${db.age}J): LVL ${expectedLvl}`;
+
+      // Dashboard Pills
+      document.getElementById('pill-liquid').textContent = `${liquid.toLocaleString('de-DE')} €`;
+      document.getElementById('pill-assets').textContent = `${physicalAssets.toLocaleString('de-DE')} €`;
+      document.getElementById('pill-cashflow').textContent = `${monthlyCashflow >= 0 ? '+' : ''}${monthlyCashflow.toLocaleString('de-DE')} €`;
+
+      // Peer benchmarks
+      let pWealth = 8500, pInc = 2150;
+      if (db.age >= 26 && db.age <= 30) { pWealth = 22000; pInc = 2750; }
+      else if (db.age > 30) { pWealth = 60000; pInc = 3500; }
+      document.getElementById('bench-wealth').textContent = `~ ${pWealth.toLocaleString('de-DE')} €`;
+      document.getElementById('bench-income').textContent = `~ ${pInc.toLocaleString('de-DE')} €`;
+
+      // Attribute Scoring based on state & quests done
+      const finScore = Math.min(100, Math.max(10, Math.floor((liquid / (pWealth || 1)) * 30 + (monthlyCashflow > 0 ? 20 : 0))));
+      document.getElementById('score-fin').textContent = finScore;
+      document.getElementById('attr-fin').style.width = `${finScore}%`;
+
+      // Inputs sync
+      document.getElementById('f-checking').value = db.checking;
+      document.getElementById('f-savings').value = db.savings;
+      document.getElementById('f-stocks').value = db.stocks;
+      document.getElementById('f-cash').value = db.cash;
+      document.getElementById('f-car').value = db.carVal;
+      document.getElementById('f-tech').value = db.techVal;
+      document.getElementById('f-other-assets').value = db.otherAssets;
+      document.getElementById('f-debt-loan').value = db.debtLoan;
+      document.getElementById('f-debt-other').value = db.debtOther;
+      document.getElementById('f-inc').value = db.income;
+      document.getElementById('f-exp').value = db.expense;
+      document.getElementById('f-age').value = db.age;
+
+      // Render Quests
+      renderQuestsByType('week', 'quests-week');
+      renderQuestsByType('month', 'quests-month');
+      renderQuestsByType('year', 'quests-year');
+
+      const totalQ = db.quests.length;
+      const doneQ = db.quests.filter(q => q.done).length;
+      document.getElementById('quest-count').textContent = `${doneQ}/${totalQ} Fertig`;
+    }
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
